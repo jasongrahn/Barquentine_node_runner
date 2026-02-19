@@ -72,9 +72,9 @@ MAP_THEME <- list(
   border_locked   = "#2a2a3e",
 
   # --- Node size ---
-  # Size in ggplot2 point units for geom_point()
-  node_size_regular  = 18,
-  node_size_terminal = 22,       # Start and end nodes slightly larger
+  # Reduced from 18/22 to 10/13 so nodes don't overlap on screen
+  node_size_regular  = 10,
+  node_size_terminal = 13,       # Start and end nodes slightly larger
 
   # --- Label styling ---
   label_colour_light = "#e8e8f0",   # For dark-background nodes
@@ -103,30 +103,37 @@ MAP_THEME <- list(
 #                             (may have broken/difficult edges mid-session)
 # =============================================================================
 
+# --- classify_node_state() ---
+# Assigns each node a visual state string for rendering.
+#
+# States:
+#   "start"     = The Brig (fixed)
+#   "end"       = The Manticore (fixed)
+#   "current"   = Party's present location (gold)
+#   "visited"   = Already traversed; clickable for backward movement (muted purple)
+#   "available" = Open forward/lateral edge from current node (steel blue)
+#   "locked"    = Not reachable in any direction right now (near-black)
+#
+# Note: visited nodes are intentionally left as "visited" state visually,
+# not promoted to "available". Their muted purple colour communicates
+# "you've been here" — players know they can go back, but it doesn't
+# visually shout for attention the way an unvisited available node does.
+
 classify_node_state <- function(node_id, current_node, visited_nodes, current_edges) {
 
-  # Retrieve fixed properties from the static nodes table
   this_node <- nodes |> filter(id == node_id)
 
-  # Terminal nodes always render as themselves regardless of visit status
   if (this_node$is_start) return("start")
   if (this_node$is_end)   return("end")
-
-  # Current position — highest visual priority
   if (node_id == current_node) return("current")
+  if (node_id %in% visited_nodes) return("visited")   # clickable backward; muted visual
 
-  # Already been here — render as visited (in the past)
-  if (node_id %in% visited_nodes) return("visited")
-
-  # Is this node reachable from the current position?
-  # A node is "available" if there is at least one open edge from current_node to it.
   reachable_ids <- current_edges |>
     filter(from == current_node, status == "open") |>
     pull(to)
 
   if (node_id %in% reachable_ids) return("available")
 
-  # Otherwise: accessible on the graph but not right now
   return("locked")
 }
 
@@ -240,9 +247,7 @@ build_map_data <- function(current_node, visited_nodes, current_edges) {
 #   4. Node labels
 # =============================================================================
 
-build_chase_map <- function(current_node, visited_nodes, current_edges,
-                            failed_count = 0, max_failed = 3,
-                            step_count = 0, max_steps = 15) {
+build_chase_map <- function(current_node, visited_nodes, current_edges) {
 
   # Build the enriched data
   map_data <- build_map_data(current_node, visited_nodes, current_edges)
@@ -327,17 +332,15 @@ build_chase_map <- function(current_node, visited_nodes, current_edges,
     ) +
 
     # ── LEGEND / THEME ────────────────────────────────────────────────────────
-    # Legend annotation — positioned bottom-left of the expanded canvas
     annotate("text",
-             x = -1.2, y = -6.0,
-             label = "● Current  ● Available  ● Visited  ● Brig  ● Manticore  ✕ Broken",
-             colour = "#888899", size = 2.4, hjust = 0) +
+             x = -1.2, y = -9.1,
+             label = "● Current  ● Available  ● Visited  ● Brig  ● Manticore  ✕ Broken  ⚠ Exposed",
+             colour = "#888899", size = 2.2, hjust = 0) +
 
-    # Coordinate system: fixed ratio keeps the diamond shape from distorting.
-    # Bounds are set to match the expanded node coordinate range (0–20 x, -6 to +6 y).
-    coord_fixed(ratio = 0.45,
-                xlim = c(-1.5, 22),
-                ylim = c(-6.5, 6.5),
+    # Coordinate bounds match the expanded node layout: x 0–23, y -9 to +9.
+    coord_fixed(ratio = 0.35,
+                xlim = c(-1.5, 25),
+                ylim = c(-9.5, 9.5),
                 expand = FALSE) +
 
     # Strip all default ggplot2 chrome — axes, grid, background.
@@ -374,34 +377,19 @@ build_chase_map <- function(current_node, visited_nodes, current_edges,
       xaxis = list(visible = FALSE, fixedrange = TRUE),
       yaxis = list(visible = FALSE, fixedrange = TRUE),
 
-      # Counter overlay — displayed directly on the map as annotations.
-      annotations = list(
-
-        # Failed Encounters counter — top left
-        list(
-          x = -1.0, y = 6.0,
-          xref = "x", yref = "y",
-          text = paste0(
-            "<b>ENCOUNTERS: ",
-            failed_count, " / ", max_failed, "</b>",
-            paste(rep(" ⚠", failed_count), collapse = "")
-          ),
+      # No counter annotations here — counters live in the top-right panel.
+      # Only annotation retained: ⚠ markers on exposed short-path nodes so
+      # players can see the roll modifier warning directly on the map.
+      annotations = lapply(
+        which(nodes$roll_modifier > 0),
+        function(i) list(
+          x         = nodes$x[i],
+          y         = nodes$y[i] + 1.2,
+          xref      = "x", yref = "y",
+          text      = paste0("<b>⚠ +", nodes$roll_modifier[i], "</b>"),
           showarrow = FALSE,
-          font = list(size = 14, color = "#cc4444"),
-          align = "left"
-        ),
-
-        # Steps counter — top right
-        list(
-          x = 21.5, y = 6.0,
-          xref = "x", yref = "y",
-          text = paste0(
-            "<b>STEPS: ",
-            step_count, " / ", max_steps, "</b>"
-          ),
-          showarrow = FALSE,
-          font = list(size = 14, color = "#c8a227"),
-          align = "right"
+          font      = list(size = 11, color = "#c8a227"),
+          align     = "center"
         )
       )
     ) |>
@@ -439,9 +427,8 @@ build_chase_map <- function(current_node, visited_nodes, current_edges,
 #   current_node). All other states are not selectable.
 # =============================================================================
 
-resolve_map_click <- function(click_data, current_edges, current_node) {
+resolve_map_click <- function(click_data, current_edges, current_node, visited_nodes = integer(0)) {
 
-  # Safety check: did we actually receive click data?
   if (is.null(click_data)) return(NA_integer_)
 
   click_x <- click_data$x
@@ -449,34 +436,31 @@ resolve_map_click <- function(click_data, current_edges, current_node) {
 
   if (is.null(click_x) || is.null(click_y)) return(NA_integer_)
 
-  # Calculate Euclidean distance from the click point to every node centre.
-  # This handles imprecise clicks — the user doesn't need to click exactly
-  # on the pixel centre of a node.
   distances <- nodes |>
     mutate(dist = sqrt((x - click_x)^2 + (y - click_y)^2))
 
-  # Find the closest node within our click tolerance radius.
-  # 0.8 units in our coordinate space is roughly half a node's visual radius.
-  CLICK_TOLERANCE <- 0.8
+  CLICK_TOLERANCE <- 1.2
 
   nearest <- distances |>
     filter(dist <= CLICK_TOLERANCE) |>
     slice_min(dist, n = 1)
 
-  if (nrow(nearest) == 0) return(NA_integer_)   # click missed all nodes
+  if (nrow(nearest) == 0) return(NA_integer_)
 
   candidate_id <- nearest$id
 
-  # Only allow clicks on AVAILABLE nodes — those reachable from current position
-  # via an open edge. This prevents the GM from accidentally teleporting the
-  # party to a non-adjacent node.
+  if (candidate_id == current_node) return(NA_integer_)
+
+  # A node is clickable only if there is an open edge from current node to it.
+  # This covers both main-route forward moves AND lateral cross-connections.
+  # The lateral edges (E15-E26) give players creative long-path options like
+  # Bilge → Cargo → Mess → Chain → Powder → Armory without needing
+  # backward movement. Every step still costs a step counter increment.
   available_ids <- current_edges |>
     filter(from == current_node, status == "open") |>
     pull(to)
 
-  if (candidate_id %in% available_ids) {
-    return(as.integer(candidate_id))
-  }
+  if (candidate_id %in% available_ids) return(as.integer(candidate_id))
 
   return(NA_integer_)
 }
@@ -509,11 +493,7 @@ if (sys.nframe() == 0) {
   preview_map <- build_chase_map(
     current_node  = 4,
     visited_nodes = c(1),
-    current_edges = test_edges,
-    failed_count  = 1,
-    max_failed    = 3,
-    step_count    = 2,
-    max_steps     = 15
+    current_edges = test_edges
   )
 
   # Save as a static HTML snapshot for review

@@ -44,26 +44,23 @@ library(tidyr)
 # =============================================================================
 
 nodes <- tribble(
-  # id  = unique integer identifier; matches edge from/to columns
-  # x,y = manual coordinates for plotly rendering
-  #        Coordinates are on a 0-20 x-scale, -6 to +6 y-scale.
-  #        The wide range gives nodes breathing room so labels don't overlap.
-  #        Routes are clearly separated vertically: upper ~+4, mid ~0, lower ~-4
-  # is_start / is_end = flags for special rendering of BRIG and MANTICORE
-  ~id,  ~label,              ~description,                                                        ~x,    ~y,    ~is_start, ~is_end,
-  1,    "The Brig",          "The detention block deep in the flotilla's core. Basil's parents are behind that door.",  0,    0,    TRUE,      FALSE,
-  2,    "Watch Post",        "A guard post on the upper outer hull. Exposed, but lightly staffed at odd hours.",        4,    4.5,  FALSE,     FALSE,
-  3,    "Upper Gun Deck",    "Cannons on both sides. The passage between them is barely wide enough for two abreast.",  9,    4.5,  FALSE,     FALSE,
-  4,    "Cargo Hold",        "Stacked military crates tower overhead. Dim lantern light. Easy to get lost in.",         4,    0,    FALSE,     FALSE,
-  5,    "Mess Decks",        "The crew dining area. Smells of rations and pipe smoke. Often crowded.",                  7,    0.5,  FALSE,     FALSE,
-  6,    "Armory Junction",   "Routes converge near the weapons stores. A bottleneck — and someone usually knows it.",   10,   0,    FALSE,     FALSE,
-  7,    "Officer Quarters",  "Nicer than the rest of the ship. That's not a compliment — officers are light sleepers.", 13,   0.5,  FALSE,     FALSE,
-  8,    "Bilge Deck",        "Low, damp, and dark. The smell is unforgettable. Few patrols come down here willingly.",  4,   -4.5,  FALSE,     FALSE,
-  9,    "Chain Locker",      "Old anchor chains and coiled rigging fill every corner. Movement is slow.",               7,   -4.5,  FALSE,     FALSE,
-  10,   "Powder Magazine",   "Volatile cargo. Guards avoid lingering here. So should the party.",                       10,  -4.0,  FALSE,     FALSE,
-  11,   "Aft Stores",        "The supply depot connecting lower decks to the upper hull. A merge point.",               13,  -2.0,  FALSE,     FALSE,
-  12,   "Final Approach",    "The outer docking ring is visible. Almost there. The air smells like the Astral Sea.",    16,   0,    FALSE,     FALSE,
-  13,   "The Manticore",     "Home. Freedom. Get there.",                                                               20,   0,    FALSE,     TRUE
+  # roll_modifier: added to the raw d100 before bracket lookup (capped at 100).
+  # Short path nodes (Watch Post, Upper Gun Deck) carry +20 — outer hull
+  # exposure means every roll is on hard mode. All other nodes are 0.
+  ~id,  ~label,              ~description,                                                         ~x,    ~y,    ~is_start, ~is_end,  ~roll_modifier,
+  1,    "The Brig",          "The detention block deep in the flotilla's core. Basil's parents are behind that door.",   0,    0,    TRUE,  FALSE,  0,
+  2,    "Watch Post",        "A guard post on the upper outer hull. Exposed, but lightly staffed at odd hours.",          5,    8.0,  FALSE, FALSE,  20,
+  3,    "Upper Gun Deck",    "Cannons on both sides. The passage between them is barely wide enough for two abreast.",   11,    8.0,  FALSE, FALSE,  20,
+  4,    "Cargo Hold",        "Stacked military crates tower overhead. Dim lantern light. Easy to get lost in.",           5,    0,    FALSE, FALSE,  0,
+  5,    "Mess Decks",        "The crew dining area. Smells of rations and pipe smoke. Often crowded.",                    9,    0.5,  FALSE, FALSE,  0,
+  6,    "Armory Junction",   "Routes converge near the weapons stores. A bottleneck — and someone usually knows it.",    13,    0,    FALSE, FALSE,  0,
+  7,    "Officer Quarters",  "Nicer than the rest of the ship. That's not a compliment — officers are light sleepers.",  16.5,  0.5,  FALSE, FALSE,  0,
+  8,    "Bilge Deck",        "Low, damp, and dark. The smell is unforgettable. Few patrols come down here willingly.",    5,   -8.0,  FALSE, FALSE,  0,
+  9,    "Chain Locker",      "Old anchor chains and coiled rigging fill every corner. Movement is slow.",                  9,   -8.0,  FALSE, FALSE,  0,
+  10,   "Powder Magazine",   "Volatile cargo. Guards avoid lingering here. So should the party.",                         13,   -7.0,  FALSE, FALSE,  0,
+  11,   "Aft Stores",        "The supply depot connecting lower decks to the upper hull. A merge point.",                 16.5, -3.5,  FALSE, FALSE,  0,
+  12,   "Final Approach",    "The outer docking ring is visible. Almost there. The air smells like the Astral Sea.",     19.5,  0,    FALSE, FALSE,  0,
+  13,   "The Manticore",     "Home. Freedom. Get there.",                                                                 23,    0,    FALSE, TRUE,   0
 )
 
 
@@ -106,8 +103,50 @@ edges <- tribble(
   10,    11,   "long",    "open",   "E12",      "Aft Stores Access",
   11,    6,    "long",    "open",   "E13",      "Upper Merge Ramp",
   
+  # --- LATERAL / CROSS EDGES ---
+  #
+  # Design principle (GD-1 + GD-2): A broken gangway should REDIRECT the party,
+  # never trap them. Every node that could become a dead-end has at least one
+  # lateral connection to an adjacent route. These are visible on the map so
+  # players can plan around them before a crisis hits.
+  #
+  # Lateral edges are BIDIRECTIONAL — both directions listed explicitly.
+  # The 'lateral' route tag distinguishes them from the three main routes.
+  #
+  # Narrative logic for each connection:
+  #   Brig area    (x≈0-5):  Ships in the flotilla core are tightly nested.
+  #                           Access ladders and maintenance hatches connect decks.
+  #   Mid-flotilla (x≈5-13): The working decks of a warship always have
+  #                           cross-passages for damage control and crew movement.
+  #   Aft area     (x≈13-19): Convergence zone — routes are already merging here.
+
+  # ── BRIG AREA: upper <-> middle, middle <-> lower ────────────────────────
+  # Watch Post (2) <-> Cargo Hold (4): access ladder between upper hull and mid-deck
+  2,     4,    "lateral", "open",   "E15",   "Upper Hull Ladder",
+  4,     2,    "lateral", "open",   "E16",   "Upper Hull Ladder",
+  # Cargo Hold (4) <-> Bilge Deck (8): main vertical shaft, always accessible
+  4,     8,    "lateral", "open",   "E17",   "Bilge Access Shaft (down)",
+  8,     4,    "lateral", "open",   "E18",   "Bilge Access Shaft (up)",
+
+  # ── MID-FLOTILLA: upper <-> middle, middle <-> lower ─────────────────────
+  # Upper Gun Deck (3) <-> Mess Decks (5): galley ladder, crew use it constantly
+  3,     5,    "lateral", "open",   "E19",   "Galley Ladder",
+  5,     3,    "lateral", "open",   "E20",   "Galley Ladder",
+  # Mess Decks (5) <-> Chain Locker (9): damage-control hatch, rarely locked
+  5,     9,    "lateral", "open",   "E21",   "Damage Control Hatch",
+  9,     5,    "lateral", "open",   "E22",   "Damage Control Hatch",
+
+  # ── CONVERGENCE ZONE: upper <-> middle, middle <-> lower ─────────────────
+  # Armory Junction (6) is already a convergence point; add explicit lower link
+  # Armory Junction (6) <-> Powder Magazine (10): adjacent compartments, same bulkhead
+  6,     10,   "lateral", "open",   "E23",   "Magazine Access Hatch",
+  10,    6,    "lateral", "open",   "E24",   "Magazine Access Hatch",
+  # Officer Quarters (7) <-> Aft Stores (11): service passage between decks
+  7,     11,   "lateral", "open",   "E25",   "Service Passage",
+  11,    7,    "lateral", "open",   "E26",   "Service Passage",
+
   # --- FINAL SHARED APPROACH: all routes end here ---
-  12,    13,   "shared",  "open",   "E14",      "Outer Docking Gangway"
+  12,    13,   "shared",  "open",   "E14",   "Outer Docking Gangway"
 )
 
 
@@ -487,20 +526,29 @@ get_bracket <- function(roll) {
 # --- get_encounter() ---
 # Given a bracket_id, return one random encounter entry from that bracket.
 # slice_sample(n = 1) is the tidyverse equivalent of sample().
+#
+# ⚠ IMPORTANT: we rename the parameter to 'bid' to avoid a dplyr
+# variable-shadowing trap. If the parameter and column share the same
+# name (bracket_id == bracket_id), dplyr compares the column to itself
+# — always TRUE — and returns a random row from the entire table.
+# The .env$ prefix is the alternative fix, but renaming is clearer.
 
-get_encounter <- function(bracket_id) {
+get_encounter <- function(bid) {
   encounter_entries |>
-    filter(bracket_id == bracket_id) |>
+    filter(bracket_id == bid) |>
     slice_sample(n = 1)
 }
 
 # --- get_loot() ---
 # Given a loot tier string ("consumable", "magic", "jackpot"),
 # return one random item from that tier.
+#
+# ⚠ Same shadowing fix: parameter renamed to 'loot_tier' so
+# filter(tier == loot_tier) correctly compares column to parameter.
 
-get_loot <- function(tier) {
+get_loot <- function(loot_tier) {
   loot_master |>
-    filter(tier == tier) |>
+    filter(tier == loot_tier) |>
     slice_sample(n = 1)
 }
 
@@ -570,7 +618,7 @@ resolve_jettison <- function(loot_log) {
 
 SESSION_CONFIG_DEFAULTS <- list(
   max_failed_encounters = 4,    # Party overwhelmed after 4 failures (locked)
-  max_total_steps       = 15,   # Party cut off after 15 steps (locked)
+  max_total_steps       = 10,   # Party cut off after 10 steps (locked)
   starting_node         = 1,    # Always the Brig
   ending_node           = 13    # Always the Manticore
 )

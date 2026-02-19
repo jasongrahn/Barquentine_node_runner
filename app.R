@@ -519,21 +519,16 @@ ui <- fluidPage(
         div(class = "panel-card",
           tabsetPanel(id = "right_tabs",
 
-            # MISSION LOG tab — player-facing narrative feed
+            # MISSION LOG tab — running narrative feed, player-visible
             tabPanel("MISSION LOG",
               div(class = "log-scroll",
                 uiOutput("mission_log_display")
               )
             ),
 
-            # CURRENT ENCOUNTER tab — full encounter card after each roll
+            # ENCOUNTER tab — current encounter card after each roll
             tabPanel("ENCOUNTER",
               uiOutput("encounter_display")
-            ),
-
-            # GM NOTES tab — mechanical details, counter history, full log
-            tabPanel("GM NOTES",
-              uiOutput("gm_notes_display")
             )
           )
         )
@@ -600,6 +595,7 @@ server <- function(input, output, session) {
     current_encounter   = NULL,    # the row from encounter_entries for current roll
     current_bracket     = NULL,    # the row from encounter_brackets for current roll
     current_roll        = NULL,    # the raw d100 value
+    current_roll_modified = NULL,  # after node modifier applied (shown in encounter card)
     current_loot        = NULL,    # loot item drawn this encounter, if any
     jettison_available  = FALSE,   # TRUE when jettison is a legal option
     gangway_break_mode  = FALSE,   # TRUE when encounter requires edge collapse
@@ -655,6 +651,7 @@ server <- function(input, output, session) {
       current_encounter  = rv$current_encounter,
       current_bracket    = rv$current_bracket,
       current_roll       = rv$current_roll,
+      current_roll_modified = rv$current_roll_modified,
       current_loot       = rv$current_loot,
       jettison_available = rv$jettison_available,
       gangway_break_mode = rv$gangway_break_mode,
@@ -748,8 +745,9 @@ server <- function(input, output, session) {
 
     click <- event_data("plotly_click", source = "chase_map")
 
-    # Resolve which node was clicked (returns NA if click was invalid)
-    node_id <- resolve_map_click(click, rv$live_edges, rv$current_node)
+    # Resolve which node was clicked — forward/lateral moves via open edges,
+    # OR backward moves onto previously visited nodes (press-your-luck design).
+    node_id <- resolve_map_click(click, rv$live_edges, rv$current_node, rv$visited_nodes)
 
     if (!is.na(node_id)) {
       rv$pending_node <- node_id
@@ -797,13 +795,21 @@ server <- function(input, output, session) {
     # --- Snapshot for undo ---
     save_undo_snapshot()
 
-    # --- Resolve bracket and encounter ---
-    bracket   <- get_bracket(roll)
+    # --- Apply node modifier before bracket lookup ---
+    # Short-path nodes (Watch Post, Upper Gun Deck) carry a +20 modifier.
+    # This represents outer-hull exposure: more guards, less cover, open sightlines.
+    # The modified roll is capped at 100 and shown in the encounter card so
+    # players understand why they're hitting harder brackets.
+    node_modifier  <- nodes |> filter(id == rv$pending_node) |> pull(roll_modifier)
+    modified_roll  <- min(100L, as.integer(roll) + node_modifier)
+
+    bracket   <- get_bracket(modified_roll)
     encounter <- get_encounter(bracket$bracket_id)
 
-    rv$current_roll      <- roll
-    rv$current_bracket   <- bracket
-    rv$current_encounter <- encounter
+    rv$current_roll          <- as.integer(roll)
+    rv$current_roll_modified <- modified_roll
+    rv$current_bracket       <- bracket
+    rv$current_encounter     <- encounter
 
     # --- Loot draw ---
     # Only draw loot if this bracket/encounter produces a reward
@@ -1015,6 +1021,7 @@ server <- function(input, output, session) {
     rv$current_encounter  <- snap$current_encounter
     rv$current_bracket    <- snap$current_bracket
     rv$current_roll       <- snap$current_roll
+    rv$current_roll_modified <- snap$current_roll_modified
     rv$current_loot       <- snap$current_loot
     rv$jettison_available <- snap$jettison_available
     rv$gangway_break_mode <- snap$gangway_break_mode
@@ -1126,11 +1133,7 @@ server <- function(input, output, session) {
       build_chase_map(
         current_node  = rv$current_node,
         visited_nodes = rv$visited_nodes,
-        current_edges = rv$live_edges,
-        failed_count  = rv$failed_count,
-        max_failed    = rv$max_failed,
-        step_count    = rv$step_count,
-        max_steps     = rv$max_steps
+        current_edges = rv$live_edges
       )
     )
   })
@@ -1169,7 +1172,6 @@ server <- function(input, output, session) {
   })
 
 
-  # --- ENCOUNTER DISPLAY ---
   output$encounter_display <- renderUI({
     if (is.null(rv$current_encounter)) {
       return(tags$p(style = "color:#555577; font-size:13px; font-style:italic;",
@@ -1183,25 +1185,34 @@ server <- function(input, output, session) {
     div(
       class = paste("encounter-card", paste0("tier-", tier)),
 
-      # Tier label + roll number
+      # Tier label + roll display
       div(class = "encounter-tier-label",
           style = "display:flex; justify-content:space-between;",
           span(bracket$tier_label),
           span(style = "color:#888899;",
-               paste("Roll:", rv$current_roll))
+            if (!is.null(rv$current_roll_modified) &&
+                rv$current_roll_modified != rv$current_roll) {
+              # Exposed node: show raw roll + modifier + result
+              paste0("Roll: ", rv$current_roll,
+                     " + ", rv$current_roll_modified - rv$current_roll,
+                     " = ", rv$current_roll_modified)
+            } else {
+              paste("Roll:", rv$current_roll)
+            }
+          )
       ),
 
-      # Encounter title
+      # Encounter title — the only thing the players need to read
       div(class = "encounter-title", enc$title),
 
-      # Narrative (read-aloud text)
+      # Narrative — read-aloud flavour text only.
+      # Mechanical details (stat blocks, DCs, tactics) are intentionally
+      # omitted here. You have those in D&D Beyond. Players should not
+      # see combat tactics spelled out on screen.
       div(class = "encounter-narrative",
           paste0('"', enc$narrative, '"')),
 
-      # Mechanical note (GM-facing)
-      div(class = "encounter-mechanical", enc$mechanical_note),
-
-      # Loot drawn (if any)
+      # Loot found — shown when a lucky roll awards an item
       if (!is.null(rv$current_loot)) {
         div(style = "margin-top:10px; padding:8px; background:#1a2a1a; border-radius:4px;",
           tags$span(style = "font-size:11px; color:#66aa66; text-transform:uppercase; letter-spacing:1px;",
