@@ -35,56 +35,56 @@ library(dplyr)
 # =============================================================================
 
 MAP_THEME <- list(
-
-  # --- Background / canvas ---
-  bg_colour       = "#0d0d1a",   # Deep navy — the Astral Sea at night
-  panel_bg        = "#0d0d1a",
-  grid_colour     = "transparent",
-
-  # --- Edge colours by status ---
-  edge_open       = "#4a6fa5",   # Steel blue — a passable gangway
-  edge_difficult  = "#c8a227",   # Amber warning — unstable footing
-  edge_broken     = "#8b1a1a",   # Dark crimson — collapsed, impassable
-  edge_width_open = 1.8,
-  edge_width_broken = 1.2,       # Thinner broken lines feel more fragile
-
-  # --- Node fill colours by state ---
-  # A node can be in one of five states at any time:
-  #   "start"     = The Brig (always rendered distinctly)
-  #   "end"       = The Manticore (always rendered distinctly)
-  #   "current"   = Where the party is RIGHT NOW
-  #   "visited"   = Already traversed; behind the party
-  #   "available" = Reachable from current position (open edges)
-  #   "locked"    = Not reachable right now (not adjacent or path broken)
-  node_start      = "#8b1a1a",   # Dark red — the Brig; danger, confinement
-  node_end        = "#1a5c38",   # Dark green — freedom, the Manticore
-  node_current    = "#f0c040",   # Bright gold — YOU ARE HERE
-  node_visited    = "#3d3d5c",   # Muted purple — behind you, in the past
-  node_available  = "#4a6fa5",   # Steel blue — reachable; invites a decision
-  node_locked     = "#1e1e2e",   # Near-black — not accessible right now
-
-  # --- Node border colours ---
-  border_start    = "#cc2222",
-  border_end      = "#22aa66",
-  border_current  = "#ffd700",   # Gold ring; must stand out clearly
-  border_visited  = "#555577",
-  border_available= "#6a8fc5",
-  border_locked   = "#2a2a3e",
-
-  # --- Node size ---
-  # Reduced from 18/22 to 10/13 so nodes don't overlap on screen
-  node_size_regular  = 10,
-  node_size_terminal = 13,       # Start and end nodes slightly larger
-
-  # --- Label styling ---
-  label_colour_light = "#e8e8f0",   # For dark-background nodes
-  label_colour_dark  = "#0d0d1a",   # For bright nodes (current)
-  label_size         = 3.0,
-  label_size_terminal= 3.4,
-
-  # --- Broken edge cross-hatch marker ---
-  broken_x_colour = "#cc2222",
-  broken_x_size   = 3.5
+    
+    # --- Background / canvas ---
+    bg_colour       = "#0d0d1a",   # Deep navy — the Astral Sea at night
+    panel_bg        = "#0d0d1a",
+    grid_colour     = "transparent",
+    
+    # --- Edge colours by status ---
+    edge_open       = "#4a6fa5",   # Steel blue — a passable gangway
+    edge_difficult  = "#c8a227",   # Amber warning — unstable footing
+    edge_broken     = "#8b1a1a",   # Dark crimson — collapsed, impassable
+    edge_width_open = 1.8,
+    edge_width_broken = 1.2,       # Thinner broken lines feel more fragile
+    
+    # --- Node fill colours by state ---
+    # A node can be in one of five states at any time:
+    #   "start"     = The Brig (always rendered distinctly)
+    #   "end"       = The Manticore (always rendered distinctly)
+    #   "current"   = Where the party is RIGHT NOW
+    #   "visited"   = Already traversed; behind the party
+    #   "available" = Reachable from current position (open edges)
+    #   "locked"    = Not reachable right now (not adjacent or path broken)
+    node_start      = "#8b1a1a",   # Dark red — the Brig; danger, confinement
+    node_end        = "#1a5c38",   # Dark green — freedom, the Manticore
+    node_current    = "#f0c040",   # Bright gold — YOU ARE HERE
+    node_visited    = "#3d3d5c",   # Muted purple — behind you, in the past
+    node_available  = "#4a6fa5",   # Steel blue — reachable; invites a decision
+    node_locked     = "#1e1e2e",   # Near-black — not accessible right now
+    
+    # --- Node border colours ---
+    border_start    = "#cc2222",
+    border_end      = "#22aa66",
+    border_current  = "#ffd700",   # Gold ring; must stand out clearly
+    border_visited  = "#555577",
+    border_available= "#6a8fc5",
+    border_locked   = "#2a2a3e",
+    
+    # --- Node size ---
+    # Reduced from 18/22 to 10/13 so nodes don't overlap on screen
+    node_size_regular  = 10,
+    node_size_terminal = 13,       # Start and end nodes slightly larger
+    
+    # --- Label styling ---
+    label_colour_light = "#e8e8f0",   # For dark-background nodes
+    label_colour_dark  = "#0d0d1a",   # For bright nodes (current)
+    label_size         = 3.0,
+    label_size_terminal= 3.4,
+    
+    # --- Broken edge cross-hatch marker ---
+    broken_x_colour = "#cc2222",
+    broken_x_size   = 3.5
 )
 
 
@@ -120,21 +120,21 @@ MAP_THEME <- list(
 # visually shout for attention the way an unvisited available node does.
 
 classify_node_state <- function(node_id, current_node, visited_nodes, current_edges) {
-
-  this_node <- nodes |> filter(id == node_id)
-
-  if (this_node$is_start) return("start")
-  if (this_node$is_end)   return("end")
-  if (node_id == current_node) return("current")
-  if (node_id %in% visited_nodes) return("visited")   # clickable backward; muted visual
-
-  reachable_ids <- current_edges |>
-    filter(from == current_node, status == "open") |>
-    pull(to)
-
-  if (node_id %in% reachable_ids) return("available")
-
-  return("locked")
+    
+    this_node <- nodes |> filter(id == node_id)
+    
+    if (this_node$is_start) return("start")
+    if (this_node$is_end)   return("end")
+    if (node_id == current_node) return("current")
+    if (node_id %in% visited_nodes) return("visited")   # clickable backward; muted visual
+    
+    reachable_ids <- current_edges |>
+        filter(from == current_node, status == "open") |>
+        pull(to)
+    
+    if (node_id %in% reachable_ids) return("available")
+    
+    return("locked")
 }
 
 
@@ -153,84 +153,84 @@ classify_node_state <- function(node_id, current_node, visited_nodes, current_ed
 # =============================================================================
 
 build_map_data <- function(current_node, visited_nodes, current_edges) {
-
-  # --- Enrich node data ---
-  # For each node, compute its visual state, then look up colours/sizes.
-
-  plot_nodes <- nodes |>
-    rowwise() |>
-    mutate(
-      # Classify each node using the function above
-      state = classify_node_state(id, current_node, visited_nodes, current_edges),
-
-      # Node fill colour based on state
-      fill_colour = case_when(
-        state == "start"     ~ MAP_THEME$node_start,
-        state == "end"       ~ MAP_THEME$node_end,
-        state == "current"   ~ MAP_THEME$node_current,
-        state == "visited"   ~ MAP_THEME$node_visited,
-        state == "available" ~ MAP_THEME$node_available,
-        state == "locked"    ~ MAP_THEME$node_locked
-      ),
-
-      # Border/stroke colour
-      border_colour = case_when(
-        state == "start"     ~ MAP_THEME$border_start,
-        state == "end"       ~ MAP_THEME$border_end,
-        state == "current"   ~ MAP_THEME$border_current,
-        state == "visited"   ~ MAP_THEME$border_visited,
-        state == "available" ~ MAP_THEME$border_available,
-        state == "locked"    ~ MAP_THEME$border_locked
-      ),
-
-      # Size: terminal nodes slightly larger
-      point_size = if_else(is_start | is_end, MAP_THEME$node_size_terminal, MAP_THEME$node_size_regular),
-
-      # Label text colour: bright for dark nodes, dark for bright node (current)
-      label_col = if_else(state == "current", MAP_THEME$label_colour_dark, MAP_THEME$label_colour_light),
-
-      # Label size: terminal nodes slightly larger
-      lbl_size = if_else(is_start | is_end, MAP_THEME$label_size_terminal, MAP_THEME$label_size),
-
-      # Tooltip — shows only the node name on hover to keep it minimal.
-      # The description lives in 'text' but we trim it here so the hover
-      # popup doesn't obscure the map. Full descriptions appear in the
-      # encounter panel after a roll is confirmed.
-      tooltip_text = label
-    ) |>
-    ungroup()
-
-  # --- Enrich edge data ---
-  # Join edge endpoints to node coordinates so we can draw line segments.
-  # Each edge needs x_start, y_start, x_end, y_end pulled from the nodes table.
-
-  node_coords <- nodes |> select(id, x, y)
-
-  plot_edges <- current_edges |>
-    left_join(node_coords, by = c("from" = "id")) |>
-    rename(x_start = x, y_start = y) |>
-    left_join(node_coords, by = c("to" = "id")) |>
-    rename(x_end = x, y_end = y) |>
-    mutate(
-      # Line colour based on edge status
-      line_colour = case_when(
-        status == "open"      ~ MAP_THEME$edge_open,
-        status == "difficult" ~ MAP_THEME$edge_difficult,
-        status == "broken"    ~ MAP_THEME$edge_broken
-      ),
-
-      # Line width — broken edges drawn thinner for visual distinction
-      line_width = if_else(status == "broken", MAP_THEME$edge_width_broken, MAP_THEME$edge_width_open),
-
-      # Line type — broken edges get a dashed line to reinforce impassability
-      line_type = if_else(status == "broken", "dashed", "solid"),
-
-      # Midpoint coordinates — used to place a red X on broken edges
-      x_mid = (x_start + x_end) / 2,
-      y_mid = (y_start + y_end) / 2
-    )
-
-  list(plot_nodes = plot_nodes, plot_edges = plot_edges)
+    
+    # --- Enrich node data ---
+    # For each node, compute its visual state, then look up colours/sizes.
+    
+    plot_nodes <- nodes |>
+        rowwise() |>
+        mutate(
+            # Classify each node using the function above
+            state = classify_node_state(id, current_node, visited_nodes, current_edges),
+            
+            # Node fill colour based on state
+            fill_colour = case_when(
+                state == "start"     ~ MAP_THEME$node_start,
+                state == "end"       ~ MAP_THEME$node_end,
+                state == "current"   ~ MAP_THEME$node_current,
+                state == "visited"   ~ MAP_THEME$node_visited,
+                state == "available" ~ MAP_THEME$node_available,
+                state == "locked"    ~ MAP_THEME$node_locked
+            ),
+            
+            # Border/stroke colour
+            border_colour = case_when(
+                state == "start"     ~ MAP_THEME$border_start,
+                state == "end"       ~ MAP_THEME$border_end,
+                state == "current"   ~ MAP_THEME$border_current,
+                state == "visited"   ~ MAP_THEME$border_visited,
+                state == "available" ~ MAP_THEME$border_available,
+                state == "locked"    ~ MAP_THEME$border_locked
+            ),
+            
+            # Size: terminal nodes slightly larger
+            point_size = if_else(is_start | is_end, MAP_THEME$node_size_terminal, MAP_THEME$node_size_regular),
+            
+            # Label text colour: bright for dark nodes, dark for bright node (current)
+            label_col = if_else(state == "current", MAP_THEME$label_colour_dark, MAP_THEME$label_colour_light),
+            
+            # Label size: terminal nodes slightly larger
+            lbl_size = if_else(is_start | is_end, MAP_THEME$label_size_terminal, MAP_THEME$label_size),
+            
+            # Tooltip — shows only the node name on hover to keep it minimal.
+            # The description lives in 'text' but we trim it here so the hover
+            # popup doesn't obscure the map. Full descriptions appear in the
+            # encounter panel after a roll is confirmed.
+            tooltip_text = label
+        ) |>
+        ungroup()
+    
+    # --- Enrich edge data ---
+    # Join edge endpoints to node coordinates so we can draw line segments.
+    # Each edge needs x_start, y_start, x_end, y_end pulled from the nodes table.
+    
+    node_coords <- nodes |> select(id, x, y)
+    
+    plot_edges <- current_edges |>
+        left_join(node_coords, by = c("from" = "id")) |>
+        rename(x_start = x, y_start = y) |>
+        left_join(node_coords, by = c("to" = "id")) |>
+        rename(x_end = x, y_end = y) |>
+        mutate(
+            # Line colour based on edge status
+            line_colour = case_when(
+                status == "open"      ~ MAP_THEME$edge_open,
+                status == "difficult" ~ MAP_THEME$edge_difficult,
+                status == "broken"    ~ MAP_THEME$edge_broken
+            ),
+            
+            # Line width — broken edges drawn thinner for visual distinction
+            line_width = if_else(status == "broken", MAP_THEME$edge_width_broken, MAP_THEME$edge_width_open),
+            
+            # Line type — broken edges get a dashed line to reinforce impassability
+            line_type = if_else(status == "broken", "dashed", "solid"),
+            
+            # Midpoint coordinates — used to place a red X on broken edges
+            x_mid = (x_start + x_end) / 2,
+            y_mid = (y_start + y_end) / 2
+        )
+    
+    list(plot_nodes = plot_nodes, plot_edges = plot_edges)
 }
 
 
@@ -248,161 +248,163 @@ build_map_data <- function(current_node, visited_nodes, current_edges) {
 # =============================================================================
 
 build_chase_map <- function(current_node, visited_nodes, current_edges) {
-
-  # Build the enriched data
-  map_data <- build_map_data(current_node, visited_nodes, current_edges)
-  pn <- map_data$plot_nodes   # enriched nodes tibble
-  pe <- map_data$plot_edges   # enriched edges tibble
-
-  # Separate broken edges for the X-marker layer
-  broken_edges <- pe |> filter(status == "broken")
-
-  # --- Construct the ggplot ---
-  p <- ggplot() +
-
-    # ── LAYER 1: Edge lines ──────────────────────────────────────────────────
-    # geom_segment draws a line from (x, y) to (xend, yend).
-    # We map colour and linetype from our pre-computed columns.
-    # The 'data' argument lets each geom use a different tibble.
-    # Note: we use aes() with strings (aes_string is deprecated in ggplot2 v3+)
-    # by referring directly to column names inside aes().
-    geom_segment(
-      data = pe,
-      aes(x = x_start, y = y_start, xend = x_end, yend = y_end,
-          colour = I(line_colour),        # I() tells ggplot "use this value as-is"
-          linewidth = I(line_width),       # not a scale mapping — literal values
-          linetype = I(line_type)),
-      lineend = "round"                   # rounded segment ends look cleaner
-    ) +
-
-    # ── LAYER 2: Broken edge X markers ──────────────────────────────────────
-    # A small red "×" at the midpoint of each broken gangway.
-    # This makes it instantly clear the path is gone — not just hard to see.
-    # We use geom_text with the unicode × character rather than a shape.
-    {if (nrow(broken_edges) > 0)
-      geom_text(
-        data = broken_edges,
-        aes(x = x_mid, y = y_mid, label = "✕"),
-        colour = MAP_THEME$broken_x_colour,
-        size   = MAP_THEME$broken_x_size,
-        fontface = "bold"
-      )
-    else
-      geom_blank()   # placeholder layer if no broken edges yet
-    } +
-
-    # ── LAYER 3: Node circles ─────────────────────────────────────────────────
-    # Two geom_point calls, stacked: the outer one creates the border ring,
-    # the inner one fills the node. This mimics a "stroke" effect.
-
-    # Outer ring (border)
-    geom_point(
-      data = pn,
-      aes(x = x, y = y,
-          colour = I(border_colour),
-          size   = I(point_size + 3.5)),   # slightly larger than fill
-      shape = 21,       # shape 21 = filled circle; stroke visible
-      fill  = "transparent",
-      stroke = 1.5
-    ) +
-
-    # Inner fill
-    geom_point(
-      data = pn,
-      aes(x = x, y = y,
-          fill  = I(fill_colour),
-          size  = I(point_size),
-          text  = tooltip_text),           # 'text' aesthetic used by plotly tooltip
-      shape  = 21,
-      colour = "transparent"              # no outline — border ring handles that
-    ) +
-
-    # ── LAYER 4: Node labels ──────────────────────────────────────────────────
-    # Short label text centred on each node.
-    # vjust pushes text slightly below centre so it sits in the lower half
-    # of the node circle, giving a cleaner look.
-    geom_text(
-      data = pn,
-      aes(x = x, y = y, label = label,
-          colour = I(label_col),
-          size   = I(lbl_size)),
-      vjust  = 0.4,
-      fontface = "bold",
-      family = "sans"
-    ) +
-
-    # ── LEGEND / THEME ────────────────────────────────────────────────────────
-    annotate("text",
-             x = -1.2, y = -9.1,
-             label = "● Current  ● Available  ● Visited  ● Brig  ● Manticore  ✕ Broken  ⚠ Exposed",
-             colour = "#888899", size = 2.2, hjust = 0) +
-
-    # Coordinate bounds match the expanded node layout: x 0–23, y -9 to +9.
-    coord_fixed(ratio = 0.35,
-                xlim = c(-1.5, 25),
-                ylim = c(-9.5, 9.5),
-                expand = FALSE) +
-
-    # Strip all default ggplot2 chrome — axes, grid, background.
-    # We want a dark canvas with only the map visible.
-    theme_void() +
-    theme(
-      plot.background  = element_rect(fill = MAP_THEME$bg_colour, colour = NA),
-      panel.background = element_rect(fill = MAP_THEME$bg_colour, colour = NA),
-      legend.position  = "none",
-      plot.margin      = margin(20, 20, 20, 20)   # breathing room on all sides
-    )
-
-  # ── CONVERT TO PLOTLY ──────────────────────────────────────────────────────
-  # ggplotly() wraps the ggplot in a plotly interactive widget.
-  # tooltip = "text" tells plotly to show ONLY the 'text' aesthetic on hover,
-  # not the default x/y/fill coordinates (which would be confusing).
-  #
-  # The source = "chase_map" argument is critical for Shiny:
-  # it tags this specific plot so the server can listen to clicks on it
-  # using event_data("plotly_click", source = "chase_map")
-  # WITHOUT accidentally catching clicks from other plotly charts.
-
-  plotly_map <- ggplotly(p, tooltip = "text", source = "chase_map") |>
-
-    # plotly layout overrides — these settings clean up the plotly chrome
-    # (the toolbar, the hover mode, the default white background)
-    layout(
-      paper_bgcolor = MAP_THEME$bg_colour,
-      plot_bgcolor  = MAP_THEME$bg_colour,
-      hoverlabel    = list(
-        bgcolor   = "#1a1a2e",
-        font      = list(color = "#e8e8f0", size = 13)
-      ),
-      xaxis = list(visible = FALSE, fixedrange = TRUE),
-      yaxis = list(visible = FALSE, fixedrange = TRUE),
-
-      # No counter annotations here — counters live in the top-right panel.
-      # Only annotation retained: ⚠ markers on exposed short-path nodes so
-      # players can see the roll modifier warning directly on the map.
-      annotations = lapply(
-        which(nodes$roll_modifier > 0),
-        function(i) list(
-          x         = nodes$x[i],
-          y         = nodes$y[i] + 1.2,
-          xref      = "x", yref = "y",
-          text      = paste0("<b>⚠ +", nodes$roll_modifier[i], "</b>"),
-          showarrow = FALSE,
-          font      = list(size = 11, color = "#c8a227"),
-          align     = "center"
+    
+    # Build the enriched data
+    map_data <- build_map_data(current_node, visited_nodes, current_edges)
+    pn <- map_data$plot_nodes   # enriched nodes tibble
+    pe <- map_data$plot_edges   # enriched edges tibble
+    
+    # Separate broken edges for the X-marker layer
+    broken_edges <- pe |> filter(status == "broken")
+    
+    # --- Construct the ggplot ---
+    p <- ggplot() +
+        
+        # ── LAYER 1: Edge lines ──────────────────────────────────────────────────
+        # geom_segment draws a line from (x, y) to (xend, yend).
+        # We map colour and linetype from our pre-computed columns.
+        # The 'data' argument lets each geom use a different tibble.
+        # Note: we use aes() with strings (aes_string is deprecated in ggplot2 v3+)
+        # by referring directly to column names inside aes().
+        geom_segment(
+            data = pe,
+            aes(x = x_start, y = y_start, xend = x_end, yend = y_end,
+                colour = I(line_colour),        # I() tells ggplot "use this value as-is"
+                linewidth = I(line_width),       # not a scale mapping — literal values
+                linetype = I(line_type)),
+            lineend = "round"                   # rounded segment ends look cleaner
+        ) +
+        
+        # ── LAYER 2: Broken edge X markers ──────────────────────────────────────
+        # A small red "×" at the midpoint of each broken gangway.
+        # This makes it instantly clear the path is gone — not just hard to see.
+        # We use geom_text with the unicode × character rather than a shape.
+        {if (nrow(broken_edges) > 0)
+            geom_text(
+                data = broken_edges,
+                aes(x = x_mid, y = y_mid, label = "✕"),
+                colour = MAP_THEME$broken_x_colour,
+                size   = MAP_THEME$broken_x_size,
+                fontface = "bold"
+            )
+            else
+                geom_blank()   # placeholder layer if no broken edges yet
+        } +
+        
+        # ── LAYER 3: Node circles ─────────────────────────────────────────────────
+        # Two geom_point calls, stacked: the outer one creates the border ring,
+        # the inner one fills the node. This mimics a "stroke" effect.
+        
+        # Outer ring (border)
+        geom_point(
+            data = pn,
+            aes(x = x, y = y,
+                colour = I(border_colour),
+                size   = I(point_size + 3.5)),   # slightly larger than fill
+            shape = 21,       # shape 21 = filled circle; stroke visible
+            fill  = "transparent",
+            stroke = 1.5
+        ) +
+        
+        # Inner fill
+        geom_point(
+            data = pn,
+            aes(x = x, y = y,
+                fill  = I(fill_colour),
+                size  = I(point_size),
+                text  = tooltip_text),           # 'text' aesthetic used by plotly tooltip
+            shape  = 21,
+            colour = "transparent"              # no outline — border ring handles that
+        ) +
+        
+        # ── LAYER 4: Node labels ──────────────────────────────────────────────────
+        # Short label text centred on each node.
+        # vjust pushes text slightly below centre so it sits in the lower half
+        # of the node circle, giving a cleaner look.
+        geom_text(
+            data = pn,
+            aes(x = x, y = y, label = label,
+                colour = I(label_col),
+                size   = I(lbl_size)),
+            vjust  = 0.4,
+            fontface = "bold",
+            family = "sans"
+        ) +
+        
+        # ── LEGEND / THEME ────────────────────────────────────────────────────────
+        annotate("text",
+                 x = -1.8, y = -11.5,
+                 label = "● Current  ● Available  ● Visited  ● Brig  ● Manticore  ✕ Broken  ⚠ Exposed",
+                 colour = "#888899", size = 2.2, hjust = 0) +
+        
+        # Diagonal layout bounds: x -2 to 27, y -12 to 14.
+        # ratio = 0.6 keeps the diagonal from squashing — the canvas is taller
+        # relative to its width than the old horizontal layout.
+        coord_fixed(ratio = 0.6,
+                    xlim = c(-2, 27),
+                    ylim = c(-12, 14),
+                    expand = FALSE) +
+        
+        # Strip all default ggplot2 chrome — axes, grid, background.
+        # We want a dark canvas with only the map visible.
+        theme_void() +
+        theme(
+            plot.background  = element_rect(fill = MAP_THEME$bg_colour, colour = NA),
+            panel.background = element_rect(fill = MAP_THEME$bg_colour, colour = NA),
+            legend.position  = "none",
+            plot.margin      = margin(20, 20, 20, 20)   # breathing room on all sides
         )
-      )
-    ) |>
-
-    # event_register tells Shiny/plotly to listen for click events on this plot.
-    # Without this line, the 'plotly_click' event is never fired to the server
-    # and node selection doesn't work. This was the source of the console warning.
-    event_register("plotly_click") |>
-
-    # Remove the plotly toolbar
-    config(displayModeBar = FALSE, staticPlot = FALSE)
-
-  plotly_map
+    
+    # ── CONVERT TO PLOTLY ──────────────────────────────────────────────────────
+    # ggplotly() wraps the ggplot in a plotly interactive widget.
+    # tooltip = "text" tells plotly to show ONLY the 'text' aesthetic on hover,
+    # not the default x/y/fill coordinates (which would be confusing).
+    #
+    # The source = "chase_map" argument is critical for Shiny:
+    # it tags this specific plot so the server can listen to clicks on it
+    # using event_data("plotly_click", source = "chase_map")
+    # WITHOUT accidentally catching clicks from other plotly charts.
+    
+    plotly_map <- ggplotly(p, tooltip = "text", source = "chase_map") |>
+        
+        # plotly layout overrides — these settings clean up the plotly chrome
+        # (the toolbar, the hover mode, the default white background)
+        layout(
+            paper_bgcolor = MAP_THEME$bg_colour,
+            plot_bgcolor  = MAP_THEME$bg_colour,
+            hoverlabel    = list(
+                bgcolor   = "#1a1a2e",
+                font      = list(color = "#e8e8f0", size = 13)
+            ),
+            xaxis = list(visible = FALSE, fixedrange = TRUE),
+            yaxis = list(visible = FALSE, fixedrange = TRUE),
+            
+            # No counter annotations here — counters live in the top-right panel.
+            # Only annotation retained: ⚠ markers on exposed short-path nodes so
+            # players can see the roll modifier warning directly on the map.
+            annotations = lapply(
+                which(nodes$roll_modifier > 0),
+                function(i) list(
+                    x         = nodes$x[i],
+                    y         = nodes$y[i] + 1.2,
+                    xref      = "x", yref = "y",
+                    text      = paste0("<b>⚠ +", nodes$roll_modifier[i], "</b>"),
+                    showarrow = FALSE,
+                    font      = list(size = 11, color = "#c8a227"),
+                    align     = "center"
+                )
+            )
+        ) |>
+        
+        # event_register tells Shiny/plotly to listen for click events on this plot.
+        # Without this line, the 'plotly_click' event is never fired to the server
+        # and node selection doesn't work. This was the source of the console warning.
+        event_register("plotly_click") |>
+        
+        # Remove the plotly toolbar
+        config(displayModeBar = FALSE, staticPlot = FALSE)
+    
+    plotly_map
 }
 
 
@@ -428,41 +430,41 @@ build_chase_map <- function(current_node, visited_nodes, current_edges) {
 # =============================================================================
 
 resolve_map_click <- function(click_data, current_edges, current_node, visited_nodes = integer(0)) {
-
-  if (is.null(click_data)) return(NA_integer_)
-
-  click_x <- click_data$x
-  click_y  <- click_data$y
-
-  if (is.null(click_x) || is.null(click_y)) return(NA_integer_)
-
-  distances <- nodes |>
-    mutate(dist = sqrt((x - click_x)^2 + (y - click_y)^2))
-
-  CLICK_TOLERANCE <- 1.2
-
-  nearest <- distances |>
-    filter(dist <= CLICK_TOLERANCE) |>
-    slice_min(dist, n = 1)
-
-  if (nrow(nearest) == 0) return(NA_integer_)
-
-  candidate_id <- nearest$id
-
-  if (candidate_id == current_node) return(NA_integer_)
-
-  # A node is clickable only if there is an open edge from current node to it.
-  # This covers both main-route forward moves AND lateral cross-connections.
-  # The lateral edges (E15-E26) give players creative long-path options like
-  # Bilge → Cargo → Mess → Chain → Powder → Armory without needing
-  # backward movement. Every step still costs a step counter increment.
-  available_ids <- current_edges |>
-    filter(from == current_node, status == "open") |>
-    pull(to)
-
-  if (candidate_id %in% available_ids) return(as.integer(candidate_id))
-
-  return(NA_integer_)
+    
+    if (is.null(click_data)) return(NA_integer_)
+    
+    click_x <- click_data$x
+    click_y  <- click_data$y
+    
+    if (is.null(click_x) || is.null(click_y)) return(NA_integer_)
+    
+    distances <- nodes |>
+        mutate(dist = sqrt((x - click_x)^2 + (y - click_y)^2))
+    
+    CLICK_TOLERANCE <- 1.2
+    
+    nearest <- distances |>
+        filter(dist <= CLICK_TOLERANCE) |>
+        slice_min(dist, n = 1)
+    
+    if (nrow(nearest) == 0) return(NA_integer_)
+    
+    candidate_id <- nearest$id
+    
+    if (candidate_id == current_node) return(NA_integer_)
+    
+    # A node is clickable only if there is an open edge from current node to it.
+    # This covers both main-route forward moves AND lateral cross-connections.
+    # The lateral edges (E15-E26) give players creative long-path options like
+    # Bilge → Cargo → Mess → Chain → Powder → Armory without needing
+    # backward movement. Every step still costs a step counter increment.
+    available_ids <- current_edges |>
+        filter(from == current_node, status == "open") |>
+        pull(to)
+    
+    if (candidate_id %in% available_ids) return(as.integer(candidate_id))
+    
+    return(NA_integer_)
 }
 
 
@@ -478,26 +480,26 @@ resolve_map_click <- function(click_data, current_edges, current_node, visited_n
 # =============================================================================
 
 if (sys.nframe() == 0) {
-  message("Running standalone map preview...")
-
-  # Source data layer to get nodes, edges, and helper functions
-  source("barquentine_data.R")
-
-  # Simulate a partial session state for the preview:
-  #   - Party is at node 4 (Cargo Hold), having come from node 1
-  #   - The upper short route edge E02 is broken (dramatic!)
-  #   - Two steps taken, one failed encounter so far
-  test_edges <- edges |>
-    mutate(status = if_else(edge_id == "E02", "broken", status))
-
-  preview_map <- build_chase_map(
-    current_node  = 4,
-    visited_nodes = c(1),
-    current_edges = test_edges
-  )
-
-  # Save as a static HTML snapshot for review
-  # (plotly widgets are interactive HTML; a static PNG requires webshot)
-  htmlwidgets::saveWidget(preview_map, "map_preview.html", selfcontained = TRUE)
-  message("Map preview saved to map_preview.html — open in a browser to inspect.")
+    message("Running standalone map preview...")
+    
+    # Source data layer to get nodes, edges, and helper functions
+    source("barquentine_data.R")
+    
+    # Simulate a partial session state for the preview:
+    #   - Party is at node 4 (Cargo Hold), having come from node 1
+    #   - The upper short route edge E02 is broken (dramatic!)
+    #   - Two steps taken, one failed encounter so far
+    test_edges <- edges |>
+        mutate(status = if_else(edge_id == "E02", "broken", status))
+    
+    preview_map <- build_chase_map(
+        current_node  = 4,
+        visited_nodes = c(1),
+        current_edges = test_edges
+    )
+    
+    # Save as a static HTML snapshot for review
+    # (plotly widgets are interactive HTML; a static PNG requires webshot)
+    htmlwidgets::saveWidget(preview_map, "map_preview.html", selfcontained = TRUE)
+    message("Map preview saved to map_preview.html — open in a browser to inspect.")
 }
